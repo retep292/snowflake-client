@@ -7,7 +7,7 @@ A small unpackaged WinUI 3 desktop client for testing Snowflake connectivity wit
 - Windows
 - .NET SDK 10
 
-The app is built as an unpackaged, self-contained x64 desktop app, so it does not require a separately installed Windows App Runtime for normal x64 builds.
+Published releases are unpackaged, self-contained x64 desktop apps. Both .NET and the required Windows App SDK runtime components are bundled, so users do not need to install either runtime separately. The .NET SDK is only needed to build from source.
 
 ## Build
 
@@ -38,6 +38,14 @@ dotnet test .\SnowflakeClient.slnx -p:Platform=x64
 ```
 
 The formatter, cancellation lifecycle, and settings tests run without Snowflake credentials or a WinUI session.
+
+## Publish
+
+```powershell
+dotnet publish .\SnowflakeClient\SnowflakeClient.csproj --configuration Release --runtime win-x64 --self-contained true --output .\artifacts\publish -p:Platform=x64 -p:WindowsAppSDKSelfContained=true -p:PublishSingleFile=true -p:EnableMsixTooling=true -p:DebugType=None -p:DebugSymbols=false
+```
+
+The project enables single-file compression and references only the WinUI component packages and their required dependencies, avoiding the unused AI, ML, search, and widget components of the full Windows App SDK package. Compression reduces the distributed EXE size; dependencies are extracted at launch, and decompression can add startup overhead. The GitHub release workflow uses the same project settings. Trimming and Native AOT are not enabled.
 
 ## GitHub Release
 
