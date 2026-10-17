@@ -23,6 +23,10 @@ dotnet run --project .\SnowflakeClient\SnowflakeClient.csproj
 
 Paste a Snowflake connection string, enter a query such as `select current_version();`, then choose **Run**.
 
+Set **Query timeout (seconds)** before running (default: 120 seconds; range: 1–86,400 whole seconds). This is the Snowflake command execution timeout; connection setup and result downloads can take additional time. A timeout is reported separately from a user cancellation.
+
+Choose **Cancel** to request cancellation without blocking the interface. The status changes to **Cancelling query...**, and Run stays disabled until execution and cancellation callbacks finish. Closing the window requests cancellation too: the window hides immediately, and the app allows up to five seconds for cancellation and connection cleanup before exiting. Cancellation is best effort when the server or network is unavailable.
+
 Results are previewed up to 1,000 rows and 100,000 characters, including column headers, tabs, and line endings. Only complete rows are displayed. The status bar shows the displayed row count and warns when results are truncated; a row that cannot fit is omitted. Fetching and formatting run off the UI thread. These limits bound the displayed preview, not the work performed by Snowflake or the driver's internal buffers. Use a SQL `LIMIT` when you also want to restrict the query itself.
 
 ## Test
@@ -31,7 +35,7 @@ Results are previewed up to 1,000 rows and 100,000 characters, including column 
 dotnet test .\SnowflakeClient.slnx -p:Platform=x64
 ```
 
-The formatter tests run without Snowflake credentials or a WinUI session.
+The formatter and cancellation lifecycle tests run without Snowflake credentials or a WinUI session.
 
 ## GitHub Release
 

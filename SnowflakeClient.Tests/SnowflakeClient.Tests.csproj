@@ -16,5 +16,6 @@
   <ItemGroup>
     <!-- Exercise the production formatter without loading the WinUI application. -->
     <Compile Include="..\SnowflakeClient\QueryResultFormatter.cs" Link="QueryResultFormatter.cs" />
+    <Compile Include="..\SnowflakeClient\QueryExecution.cs" Link="QueryExecution.cs" />
   </ItemGroup>
 </Project>
