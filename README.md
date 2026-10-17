@@ -23,7 +23,9 @@ dotnet run --project .\SnowflakeClient\SnowflakeClient.csproj
 
 Paste a Snowflake connection string, enter a query such as `select current_version();`, then choose **Run**.
 
-Set **Query timeout (seconds)** before running (default: 120 seconds; range: 1–86,400 whole seconds). This is the Snowflake command execution timeout; connection setup and result downloads can take additional time. A timeout is reported separately from a user cancellation.
+Open **Settings** from the toolbar to set **Query timeout (seconds)** (default: 120 seconds; range: 1–86,400 whole seconds). Choose **Save** to apply changes, **Cancel** to discard them, or **Restore defaults** followed by **Save** to reset the timeout. Settings are available while no query is running and are saved per user in `%LOCALAPPDATA%\SnowflakeClient\settings.json` for future launches. Connection strings and queries are not saved. Missing settings use defaults; unreadable or invalid settings show a warning and use defaults.
+
+The timeout limits Snowflake command execution; connection setup and result downloads can take additional time. A timeout is reported separately from a user cancellation.
 
 Choose **Cancel** to request cancellation without blocking the interface. The status changes to **Cancelling query...**, and Run stays disabled until execution and cancellation callbacks finish. Closing the window requests cancellation too: the window hides immediately, and the app allows up to five seconds for cancellation and connection cleanup before exiting. Cancellation is best effort when the server or network is unavailable.
 
@@ -35,7 +37,7 @@ Results are previewed up to 1,000 rows and 100,000 characters, including column 
 dotnet test .\SnowflakeClient.slnx -p:Platform=x64
 ```
 
-The formatter and cancellation lifecycle tests run without Snowflake credentials or a WinUI session.
+The formatter, cancellation lifecycle, and settings tests run without Snowflake credentials or a WinUI session.
 
 ## GitHub Release
 

@@ -7,7 +7,10 @@
     mc:Ignorable="d"
     Title="Snowflake Client">
 
-    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    <Grid
+        x:Name="RootGrid"
+        Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+        Loaded="RootGrid_Loaded">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -22,6 +25,7 @@
                 x:Name="RunButton"
                 Click="RunButton_Click"
                 Icon="Play"
+                IsEnabled="False"
                 Label="Run" />
             <AppBarButton
                 x:Name="CancelButton"
@@ -29,6 +33,13 @@
                 Icon="Cancel"
                 IsEnabled="False"
                 Label="Cancel" />
+            <AppBarSeparator />
+            <AppBarButton
+                x:Name="SettingsButton"
+                Click="SettingsButton_Click"
+                Icon="Setting"
+                IsEnabled="False"
+                Label="Settings" />
         </CommandBar>
 
         <Grid Grid.Row="1" Padding="24" RowSpacing="16">
@@ -50,16 +61,6 @@
                     MaxHeight="120"
                     PlaceholderText="account=...;user=...;password=...;db=...;schema=...;warehouse=...;role=..."
                     TextWrapping="Wrap" />
-                <NumberBox
-                    x:Name="QueryTimeoutNumberBox"
-                    Width="240"
-                    HorizontalAlignment="Left"
-                    Header="Query timeout (seconds)"
-                    Minimum="1"
-                    Maximum="86400"
-                    SmallChange="30"
-                    SpinButtonPlacementMode="Inline"
-                    Value="120" />
             </StackPanel>
 
             <TextBox

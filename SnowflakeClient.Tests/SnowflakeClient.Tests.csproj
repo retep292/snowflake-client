@@ -14,8 +14,10 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <!-- Exercise the production formatter without loading the WinUI application. -->
+    <!-- Exercise production logic without loading the WinUI application. -->
     <Compile Include="..\SnowflakeClient\QueryResultFormatter.cs" Link="QueryResultFormatter.cs" />
     <Compile Include="..\SnowflakeClient\QueryExecution.cs" Link="QueryExecution.cs" />
+    <Compile Include="..\SnowflakeClient\AppSettings.cs" Link="AppSettings.cs" />
+    <Compile Include="..\SnowflakeClient\SettingsStore.cs" Link="SettingsStore.cs" />
   </ItemGroup>
 </Project>

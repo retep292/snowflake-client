@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Diagnostics;
+using System.Text.Json;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -10,6 +11,10 @@ namespace SnowflakeClient;
 public sealed partial class MainWindow : Window
 {
     private QueryExecution<QueryResultPreview>? activeQuery;
+    private readonly SettingsStore settingsStore = new();
+    private AppSettings settings = new();
+    private bool settingsLoaded;
+    private bool isSettingsOpen;
     private bool isClosing;
 
     public MainWindow()
@@ -20,9 +25,54 @@ public sealed partial class MainWindow : Window
         Closed += MainWindow_Closed;
     }
 
+    private async void RootGrid_Loaded(object sender, RoutedEventArgs args)
+    {
+        RootGrid.Loaded -= RootGrid_Loaded;
+        try
+        {
+            settings = await settingsStore.LoadAsync();
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
+        {
+            ShowStatus($"Saved settings could not be loaded. Using defaults. {ex.Message}", InfoBarSeverity.Warning);
+        }
+        finally
+        {
+            settingsLoaded = true;
+            SetBusy(false);
+        }
+    }
+
+    private async void SettingsButton_Click(object sender, RoutedEventArgs args)
+    {
+        if (!settingsLoaded || activeQuery is not null || isClosing || isSettingsOpen)
+        {
+            return;
+        }
+
+        isSettingsOpen = true;
+        try
+        {
+            var dialog = new SettingsDialog(settings, settingsStore) { XamlRoot = RootGrid.XamlRoot };
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+            {
+                settings = dialog.Settings;
+                ShowStatus("Settings saved.", InfoBarSeverity.Success);
+            }
+        }
+        catch (Exception) when (isClosing)
+        {
+            // The window can close while the dialog is open.
+        }
+        finally
+        {
+            isSettingsOpen = false;
+        }
+    }
+
     private async void RunButton_Click(object sender, RoutedEventArgs e)
     {
-        if (activeQuery is not null || isClosing)
+        if (!settingsLoaded || activeQuery is not null || isClosing || isSettingsOpen)
         {
             return;
         }
@@ -42,15 +92,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        double timeoutValue = QueryTimeoutNumberBox.Value;
-        if (!double.IsFinite(timeoutValue) || timeoutValue < 1 || timeoutValue > 86_400
-            || timeoutValue != Math.Truncate(timeoutValue))
-        {
-            ShowStatus("Enter a whole-number query timeout between 1 and 86,400 seconds.", InfoBarSeverity.Warning);
-            return;
-        }
-
-        int timeoutSeconds = (int)timeoutValue;
+        int timeoutSeconds = settings.QueryTimeoutSeconds;
         var stopwatch = Stopwatch.StartNew();
         var execution = new QueryExecution<QueryResultPreview>(
             token => ExecuteQueryAsync(connectionString, query, timeoutSeconds, token));
@@ -205,7 +247,7 @@ public sealed partial class MainWindow : Window
         CancelButton.IsEnabled = isBusy;
         ConnectionStringTextBox.IsEnabled = !isBusy;
         QueryTextBox.IsEnabled = !isBusy;
-        QueryTimeoutNumberBox.IsEnabled = !isBusy;
+        SettingsButton.IsEnabled = !isBusy;
     }
 
     private void ShowStatus(string message, InfoBarSeverity severity)
