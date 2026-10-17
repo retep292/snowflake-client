@@ -1,6 +1,5 @@
 using System.Data.Common;
 using System.Diagnostics;
-using System.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Snowflake.Data.Client;
@@ -14,6 +13,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ResultsTextBox.Header = $"Results (up to {QueryResultFormatter.MaxRows:N0} rows / {QueryResultFormatter.MaxCharacters:N0} characters)";
     }
 
     private async void RunButton_Click(object sender, RoutedEventArgs e)
@@ -35,6 +35,7 @@ public sealed partial class MainWindow : Window
 
         queryCancellation?.Dispose();
         queryCancellation = new CancellationTokenSource();
+        CancellationToken cancellationToken = queryCancellation.Token;
 
         SetBusy(true);
         ResultsTextBox.Text = string.Empty;
@@ -43,11 +44,21 @@ public sealed partial class MainWindow : Window
         try
         {
             var stopwatch = Stopwatch.StartNew();
-            string results = await ExecuteQueryAsync(connectionString, query, queryCancellation.Token);
+            // Readers can complete awaits synchronously; keep all fetching and formatting off the UI thread.
+            QueryResultPreview results = await Task.Run(
+                () => ExecuteQueryAsync(connectionString, query, cancellationToken), cancellationToken);
             stopwatch.Stop();
 
-            ResultsTextBox.Text = results;
-            ShowStatus($"Query completed in {stopwatch.Elapsed.TotalSeconds:0.00} seconds.", InfoBarSeverity.Success);
+            ResultsTextBox.Text = results.Text;
+            string rowSummary = results.DisplayedRows is int rowCount
+                ? $" {rowCount:N0} row{(rowCount == 1 ? string.Empty : "s")} displayed."
+                : string.Empty;
+            string truncationSummary = results.TruncationReason is string reason
+                ? $" Results truncated: {reason}"
+                : string.Empty;
+            ShowStatus(
+                $"Query completed in {stopwatch.Elapsed.TotalSeconds:0.00} seconds.{rowSummary}{truncationSummary}",
+                results.TruncationReason is null ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
         }
         catch (OperationCanceledException)
         {
@@ -69,58 +80,20 @@ public sealed partial class MainWindow : Window
         queryCancellation?.Cancel();
     }
 
-    private static async Task<string> ExecuteQueryAsync(string connectionString, string query, CancellationToken cancellationToken)
+    private static async Task<QueryResultPreview> ExecuteQueryAsync(string connectionString, string query, CancellationToken cancellationToken)
     {
         await using var connection = new SnowflakeDbConnection
         {
             ConnectionString = connectionString
         };
 
-        await connection.OpenAsync(cancellationToken);
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 
         await using DbCommand command = connection.CreateCommand();
         command.CommandText = query;
 
-        await using DbDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
-
-        if (reader.FieldCount == 0)
-        {
-            return $"No result set returned. Records affected: {reader.RecordsAffected}";
-        }
-
-        var output = new StringBuilder();
-
-        for (int i = 0; i < reader.FieldCount; i++)
-        {
-            if (i > 0)
-            {
-                output.Append('\t');
-            }
-
-            output.Append(reader.GetName(i));
-        }
-
-        output.AppendLine();
-
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            for (int i = 0; i < reader.FieldCount; i++)
-            {
-                if (i > 0)
-                {
-                    output.Append('\t');
-                }
-
-                if (!await reader.IsDBNullAsync(i, cancellationToken))
-                {
-                    output.Append(reader.GetValue(i));
-                }
-            }
-
-            output.AppendLine();
-        }
-
-        return output.ToString();
+        await using DbDataReader reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        return await QueryResultFormatter.ReadAsync(reader, cancellationToken).ConfigureAwait(false);
     }
 
     private void SetBusy(bool isBusy)

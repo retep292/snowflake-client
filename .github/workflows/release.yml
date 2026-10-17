@@ -39,6 +39,9 @@ jobs:
       - name: Build
         run: dotnet build $env:SOLUTION_PATH --configuration Release --no-restore -p:Platform=x64
 
+      - name: Test
+        run: dotnet test $env:SOLUTION_PATH --configuration Release --no-build -p:Platform=x64
+
       - name: Publish
         run: >
           dotnet publish $env:PROJECT_PATH
