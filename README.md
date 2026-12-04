@@ -5,7 +5,7 @@ A small unpackaged WinUI 3 desktop client for testing Snowflake connectivity wit
 ## Requirements
 
 - Windows
-- .NET SDK 10
+- .NET SDK 11
 
 Published releases are unpackaged, self-contained x64 desktop apps. Both .NET and the required Windows App SDK runtime components are bundled, so users do not need to install either runtime separately. The .NET SDK is only needed to build from source.
 
